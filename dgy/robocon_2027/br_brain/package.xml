@@ -26,6 +26,10 @@
   <depend>yaml-cpp</depend>
   <depend>rclcpp_action</depend>
 
+
+  <depend>leg_msgs</depend>
+  <depend>earth_block_msgs</depend>
+
   <export>
     <build_type>ament_cmake</build_type>
   </export>

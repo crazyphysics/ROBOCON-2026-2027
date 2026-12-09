@@ -32,11 +32,17 @@ public:
     NavigateAction(WorldModel* world_model, SkillLayer* skill_layer, NavigateRequire require);
 
     void Start() override;
+
+
     void ResetAction() override;
     ActionState Execute() override;
 
+private:
+
+    void OnStop() override;
 
 
+    
 
 private:
 

@@ -65,20 +65,20 @@ WorldModel::WorldModel()
 
 
     //以及各个建造点位的绝对坐标 暂时无地图先随便定
-    this->area_pose[Area::RetryArea] =                       {2.0, 0.0};
-    this->area_pose[Area::TransferArea] =                    {0.0, 0.0};
-    this->area_pose[Area::L1_North_ExclusiveBuildingArea] =  {3.0, -3.0};
-    this->area_pose[Area::L1_South_ExclusiveBuildingArea] =  {3.0, 3.0};
-    this->area_pose[Area::L1_North_SharedBuildingArea] =     {1.0, 0.0};
-    this->area_pose[Area::L1_South_SharedBuildingArea] =     {-1.0, 0.0};
+    this->area_pose[Area::RetryArea] =                       {-2.6, 1.83};
+    this->area_pose[Area::TransferArea] =                    {1.3, 3.5};
+    this->area_pose[Area::L1_North_ExclusiveBuildingArea] =  {-2.7, 2.7};
+    this->area_pose[Area::L1_South_ExclusiveBuildingArea] =  {2.7, 2.7};
+    this->area_pose[Area::L1_North_SharedBuildingArea] =     {-2.7, 0.0};
+    this->area_pose[Area::L1_South_SharedBuildingArea] =     {2.7, 0.0};
 
-    this->area_pose[Area::L2_Northwest_SharedBuildingArea] = {-2.0, 2.0};
-    this->area_pose[Area::L2_Northeast_SharedBuildingArea] = {2.0, 2.0};
-    this->area_pose[Area::L2_Southwest_SharedBuildingArea] = {-2.0, -2.0};
-    this->area_pose[Area::L2_Southeast_SharedBuildingArea] = {2.0, -2.0};
+    this->area_pose[Area::L2_Northwest_SharedBuildingArea] = {-1.25, -1.25};
+    this->area_pose[Area::L2_Southwest_SharedBuildingArea] = {1.25, -1.25};
+    this->area_pose[Area::L2_Northeast_SharedBuildingArea] = {-1.25, 1.25};
+    this->area_pose[Area::L2_Southeast_SharedBuildingArea] = {1.25, 1.25};
 
-    this->area_pose[Area::MustikaArea] =                     {1.0, 1.0};
-    this->area_pose[Area::None] =                            {0.0, 0.0};
+    this->area_pose[Area::MustikaArea] =                     {0.0, 0.0};
+    this->area_pose[Area::None] =                            {1.3, 2.7};
 
     //建造点位状态表 键全集初始化 默认全是None
     this->spot_info[Area::L1_North_ExclusiveBuildingArea]  = SpotInfo{};

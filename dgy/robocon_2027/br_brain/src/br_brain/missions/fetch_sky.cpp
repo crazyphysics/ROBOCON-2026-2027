@@ -27,10 +27,9 @@ void FetchSky::Enter()
 
 
 
-void FetchSky::Stop()
+void FetchSky::OnStop()
 {
-    //其余操作待定
-    std::cout<<"[任务] FetchSky 任务终止 各机构回归默认安全位(待写)\n";
+
 }
 
 

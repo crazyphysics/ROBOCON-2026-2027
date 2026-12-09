@@ -15,9 +15,14 @@ find_package(sensor_msgs REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(rclcpp_action REQUIRED)
 
-
-
 find_package(yaml-cpp REQUIRED)
+
+
+#电控方面的依赖
+find_package(leg_msgs REQUIRED)
+find_package(earth_block_msgs REQUIRED)
+
+
 
 
 
@@ -66,7 +71,7 @@ add_executable(main
 
 
         #抓取动作有关
-        src/br_brain/action/fetch/fetch_action.cpp
+        src/br_brain/action/earth/earth_action.cpp
 
 
 
@@ -76,6 +81,16 @@ add_executable(main
     src/br_brain/utils/config_loaders/global_loader.cpp
     src/br_brain/utils/config_loaders/map_loader.cpp
     src/br_brain/utils/config_loaders/field_loader.cpp
+
+
+
+    #ROS2适配器
+    src/br_brain/adapters/brain_node.cpp
+    src/br_brain/adapters/input_adapters/sensor_input.cpp
+    src/br_brain/adapters/input_adapters/referee_input.cpp
+    src/br_brain/adapters/output_adapters/chassis_output.cpp
+    src/br_brain/adapters/output_adapters/earth_output.cpp
+    src/br_brain/adapters/output_adapters/lift_output.cpp
   
 
 
@@ -93,6 +108,10 @@ ament_target_dependencies(main
     nav_msgs            #导航信息
     sensor_msgs         #传感器信息
     ament_index_cpp     
+
+
+    leg_msgs            #电控腿的消息
+    earth_block_msgs    #电控抓取放置地块的消息
 )
 
 

@@ -7,7 +7,7 @@
 
 
 
-#include "br_brain/action/fetch/fetch_action.h"
+#include "br_brain/action/earth/earth_action.h"
 
 #include "br_brain/skills/chassis/skill_chassis.h"
 
@@ -26,9 +26,9 @@ void Debug::Enter()
 {
     //测试抓取动作
 
-    FetchRequire fetch_require = {ItemType::Earth};
+    EarthRequire earth_require = {0};
 
-    this->action_sequnce->AddAction(std::make_unique<FetchAction>(this->world_model, this->skill_layer, fetch_require));
+    this->action_sequnce->AddAction(std::make_unique<EarthAction>(this->world_model, this->skill_layer, earth_require));
 
 }
 
@@ -36,10 +36,10 @@ void Debug::Enter()
 
 
 
-void Debug::Stop()
+void Debug::OnStop()
 {
-    //其余操作待定
-    std::cout<<"[调试任务] 调试 任务终止 各机构回归默认安全位(待写)\n";
+    std::cout<<"[debug] onstop hook调用完成\n";
+
 }
 
 
@@ -60,33 +60,37 @@ Mission::MissionStatus Debug::Execute()
         return MissionStatus::Failed;
     }
 
-    SkillChassis* chassis = this->skill_layer->Borrow<SkillChassis>();
 
-    bool result = chassis->Lift(1);
-    if(result)
-    {
-        std::cout<<"[调试任务] 上楼梯完成\n";
-        return MissionStatus::Done;
-    }
+    // //lift动作测试
+    // SkillChassis* chassis = this->skill_layer->Borrow<SkillChassis>();
 
-    return MissionStatus::Running;
-
-    // ActionSequenceState state = this->action_sequnce->Execute();
-
-    // switch(state)
+    // bool result = chassis->Lift(1);
+    // if(result)
     // {
-    //     case ActionSequenceState::DONE : 
-    //         this->world_model->debug_require = false;
-    //         std::cout<<"[调试任务] 调试任务Done\n";
-    //         return MissionStatus::Done;
-            
-    //     case ActionSequenceState::FAILED : 
-    //         this->world_model->debug_require = false;
-    //         std::cout<<"[调试任务] 调试任务failed\n";
-    //         return MissionStatus::Failed;
-
-    //     default : return MissionStatus::Running;
+    //     std::cout<<"[调试任务] 上楼梯完成\n";
+    //     return MissionStatus::Done;
     // }
+
+    // return MissionStatus::Running;
+
+
+    // fetch动作测试
+    ActionSequenceState state = this->action_sequnce->Execute();
+
+    switch(state)
+    {
+        case ActionSequenceState::DONE : 
+            this->world_model->debug_require = false;
+            std::cout<<"[调试任务] 调试任务Done\n";
+            return MissionStatus::Done;
+            
+        case ActionSequenceState::FAILED : 
+            this->world_model->debug_require = false;
+            std::cout<<"[调试任务] 调试任务failed\n";
+            return MissionStatus::Failed;
+
+        default : return MissionStatus::Running;
+    }
 
 
 }

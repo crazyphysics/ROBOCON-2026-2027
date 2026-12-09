@@ -25,10 +25,9 @@ void FetchEarth::Enter()
 
 
 
-void FetchEarth::Stop()
-{   
-    //其余操作待定
-    std::cout<<"[任务] FetchEarth 任务终止 各机构回归默认安全位(待写)\n";
+void FetchEarth::OnStop()
+{
+
 }
 
 

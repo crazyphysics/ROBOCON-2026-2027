@@ -9,10 +9,12 @@ public:
 
     void Enter() override;
     MissionStatus Execute() override;
-    void Stop() override;
 
     void Arb_Interrupt() override;
 
+private:
+    //扩展Stop hook
+    void OnStop() override;
 
 private:
     int tick_count = 0;

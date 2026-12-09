@@ -19,13 +19,13 @@ namespace ROS2ActionInfo
     };
 
 
-    struct FETCH_CMD_INFO
+    struct EARTH_CMD_INFO
     {
         bool need_send = false;
+        bool need_cancel = false;
         bool is_sent = false;
 
-        ItemType item = ItemType::None;
-
+        uint8_t status_goal = 0;
         //机械臂状况...
         //...
 
@@ -41,6 +41,7 @@ namespace ROS2ActionInfo
     struct LIFT_CMD_INFO
     {
         bool need_send = false;
+        bool need_cancel = false;
         bool is_sent = false;
 
         uint8_t status_goal = 0;

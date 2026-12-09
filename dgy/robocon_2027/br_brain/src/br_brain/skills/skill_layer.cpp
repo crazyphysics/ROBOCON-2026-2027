@@ -17,3 +17,17 @@ SkillLayer::SkillLayer(WorldModel* world_model)
 
 SkillLayer::~SkillLayer() {}
 
+
+//动作的清理
+void SkillLayer::StopSkills()
+{
+
+    std::cout<<"[SkillLayer] 所有动作Stop中\n";
+    for(auto& p : this->skills)
+    {
+        if(p) p->Stop();
+    }
+    std::cout<<"[SkillLayer] 所有动作Stop成功\n";
+    
+
+}

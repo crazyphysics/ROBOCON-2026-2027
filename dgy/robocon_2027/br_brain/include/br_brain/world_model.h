@@ -129,7 +129,7 @@ public:
 
 
     //Fetch抓取命令 由fetch动作和main函数来读写
-    ROS2ActionInfo::FETCH_CMD_INFO fetch_cmd_info;
+    ROS2ActionInfo::EARTH_CMD_INFO earth_cmd_info;
     ROS2ActionInfo::LIFT_CMD_INFO lift_cmd_info;
 
 

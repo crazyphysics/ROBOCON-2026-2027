@@ -21,7 +21,7 @@ class FakeLiftServer(Node):
     def __init__(self):
         super().__init__('fake_lift_server')
         # 'Lift_action' 必须和客户端一致
-        self._server = ActionServer(self, Lift, 'Lift_action', self.execute_callback)
+        self._server = ActionServer(self, Lift, '/leg/lift', self.execute_callback)
 
     def execute_callback(self, goal_handle):
         status = goal_handle.request.status

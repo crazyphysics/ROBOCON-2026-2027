@@ -27,10 +27,9 @@ void Mustika::Enter()
 
 
 
-void Mustika::Stop()
+void Mustika::OnStop()
 {
-    //其余操作待定
-    std::cout<<"[任务] Mustika 任务终止 各机构回归默认安全位(待写)\n";
+
 }
 
 

@@ -27,10 +27,9 @@ void FetchMustika::Enter()
 
 
 
-void FetchMustika::Stop()
+void FetchMustika::OnStop()
 {
-    //其余操作待定
-    std::cout<<"[任务] FetchMustika 任务终止 各机构回归默认安全位(待写)\n";
+
 }
 
 

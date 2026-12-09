@@ -240,7 +240,9 @@ bool SkillChassis::NavigateTo(double target_x, double target_y)
 
     if(!this->is_path_planned)
     {
-        this->Stop();
+
+        this->world_model->cmd_v = 0.0;
+        this->world_model->cmd_w = 0.0;
         return false;
     }
 
@@ -281,7 +283,9 @@ bool SkillChassis::GoToPoint(double target_x, double target_y)
     const double ARRIVE_DIST = 0.10;        //m 到达阈值 仿真里程计精度以内
     if(dist < ARRIVE_DIST)
     {
-        this->Stop();
+        this->world_model->cmd_v = 0.0;
+        this->world_model->cmd_w = 0.0;
+
         return true;
     }
 
@@ -349,7 +353,8 @@ bool SkillChassis::TurnTo(double target_yaw)
     const double ARRIVE_YAW = 0.1;
     if(std::fabs(yaw_err) <= ARRIVE_YAW)
     {
-        this->Stop();
+        this->world_model->cmd_v = 0.0;
+        this->world_model->cmd_w = 0.0;
         return true;
     }
 
@@ -408,6 +413,7 @@ bool SkillChassis::Lift(bool upward)
         if(result == SR::FAILED)
         {
             std::cout<<"[Lift] Lift失败 未知错误\n";
+            //暂时先不处理动作失败后的情况 假设必然成功
             return false;
         }
 
@@ -443,7 +449,6 @@ void SkillChassis::ResetLiftInfo()
 
 void SkillChassis::FinishLift()
 {
-    this->Stop();
     this->lift_up_fsm.Stop();
     this->is_lifting = false;
     this->move_foward_cnt = 0;
@@ -454,12 +459,44 @@ void SkillChassis::FinishLift()
 
 
 
-
+//技能的清理 表示生命周期的停止
 void SkillChassis::Stop()
 {
+    std::cout<<"[SkillChassis] Stop中\n";
+    
+    
+    
+    //速度的清理
+    std::cout<<"[SkillChassis] Stop: 内在成员清理\n";
     this->world_model->cmd_v = 0;
     this->world_model->cmd_w = 0;
-    this->FinishLift();
+
+    this->current_point = 0;
+    this->last_target_x = -10.0;
+    this->last_target_y = -10.0;
+
+    this->is_path_planned = false;
+    this->path_planner->out_path.clear();
+
+    std::cout<<"[SkillChassis] Stop: 内在成员清理成功\n";
+    
+
+
+    //状态机的清理
+    std::cout<<"[SkillChassis] Stop: 状态机清理\n";
+    this->lift_up_fsm.Stop();
+    this->is_lifting = false;
+    this->move_foward_cnt = 0;
+    std::cout<<"[SkillChassis] Stop: 状态机清理成功\n";
+
+    if(this->world_model->lift_cmd_info.state == ROS2ActionInfo::ActionState::Running)
+    {
+        this->world_model->lift_cmd_info.need_cancel = true;
+        std::cout<<"[SkillChassis] ROS2 action的取消请求已挂起\n";
+    }
+    this->ResetLiftInfo();      //保留need_cancel
+    
+
 
 }
 

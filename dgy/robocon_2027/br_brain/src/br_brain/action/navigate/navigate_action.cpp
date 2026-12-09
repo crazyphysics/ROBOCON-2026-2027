@@ -41,6 +41,37 @@ NavigateAction::NavigateAction(WorldModel* world_model, SkillLayer* skill_layer,
 
 
 
+
+//OnStop钩子
+void NavigateAction::OnStop()
+{
+//导航动作需要特殊停止的行为
+
+    std::cout<<"[NavigateAction] onstop hook清理中\n";
+
+    //路线规划器的清理
+    this->step_idx = 0;
+    this->route_planner.out_path.clear();
+
+    //nav_fsm的清理
+    this->final_state_id = 0;
+    this->nav_fsm.Stop();
+
+
+    std::cout<<"[NavigateAction] onstop hook清理完成\n";
+}
+
+
+
+
+
+
+
+
+
+
+
+
 void NavigateAction::ResetAction()
 {
     //动作失败时重试
@@ -48,6 +79,8 @@ void NavigateAction::ResetAction()
     this->final_state_id = 0;
     this->route_planner.out_path.clear();
 
+    //清理状态机
+    //...
 
 }
 
@@ -80,8 +113,7 @@ void NavigateAction::Start()
     for(size_t i = 0; i < route_planner.out_path.size(); i++)
     {
         const RouteStep& s = route_planner.out_path[i];
-        std::cout << "  第 " << i << " 步 -> (" << s.target.first << ","
-                  << s.target.second << ") transition=" << s.transition_id << "\n";
+        std::cout << "  第 " << i << " 步 -> (" << s.target.first << "," << s.target.second << ") transition=" << s.transition_id << "\n";
     }
 
     //清空状态机
@@ -286,7 +318,7 @@ ActionState NavigateAction::Execute()
     if(!this->nav_fsm.IsStarted())
     {
         std::cout << "[NavigateAction] 状态机未启动\n";
-        current_state = ActionState::FAILED;
+        this->current_state = ActionState::FAILED;
         return ActionState::FAILED;
     }
 
@@ -296,7 +328,7 @@ ActionState NavigateAction::Execute()
     if(result == FSM<NavState>::StateResult::FAILED)
     {
         std::cout << "[NavigateAction] 状态机失败\n";
-        current_state = ActionState::FAILED;
+        this->current_state = ActionState::FAILED;
         return ActionState::FAILED;
     }
 
@@ -304,7 +336,7 @@ ActionState NavigateAction::Execute()
     if(result == FSM<NavState>::StateResult::DONE && before.id == this->final_state_id)
     {
         std::cout << "[NavigateAction] 全部路线完成\n";
-        current_state = ActionState::DONE;
+        this->current_state = ActionState::DONE;
         return ActionState::DONE;
     }
 
@@ -312,59 +344,7 @@ ActionState NavigateAction::Execute()
 
 
 
-    SkillChassis* chassis = this->GetCurrentSkill<SkillChassis>();
-
-    if(!chassis)
-    {
-        std::cout<<"[NavigateAction]底盘技能指针不存在 \n";
-        return ActionState::FAILED;
-    }
-
-
-    if(this->step_idx >= route_planner.out_path.size())
-        return ActionState::DONE;
-
-    //获取全局路线规划器的规划路径
-    const RouteStep& step = route_planner.out_path[this->step_idx];
-
-    //先走到当前步的终点
-    if(!chassis->NavigateTo(step.target.first, step.target.second))
-        return ActionState::RUNNING;    //还没到
-
-
-    //运行至此处说明已经走到当前步终点
-
-    //进行上下楼梯/斜坡动作
-    if(step.transition_id != -1)
-    {
-        std::cout << "[NavigateAction] 到达 transition " << step.transition_id
-                  << " 入口 特殊动作暂未实现 先放行\n";
-        // TODO: 以后在这里调用 chassis->TraverseTransition(step.transition_id)
-
-        const Transition* t = FindTransition(this->world_model, step.transition_id);
-
-        
-
-
-
-
-
-
-
-    }
-
-    //运行完特殊的动作后
-
-    this->step_idx++;
-
-    if(this->step_idx >= route_planner.out_path.size())
-    {
-        std::cout << "[NavigateAction] 全部路线完成\n";
-        return ActionState::DONE;
-    }
-
-
-    return ActionState::RUNNING;
+    
 
 
 }

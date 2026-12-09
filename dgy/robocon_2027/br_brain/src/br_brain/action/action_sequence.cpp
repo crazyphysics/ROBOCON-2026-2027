@@ -7,10 +7,25 @@ ActionSequence::ActionSequence() {}
 
 void ActionSequence::StopActions()
 {
+    //调用各个动作的Stop方法
+
+    std::cout<<"[ActionSequence] 调用各个动作的清理方法\n";
+
     for(auto& action : this->actions)
     {
         action->StopAction();
     }
+    std::cout<<"[ActionSequence] 各个动作的清理成功\n";
+    
+    
+    std::cout<<"[ActionSequence] 自身动作链清理\n";
+    
+    this->index = 0;
+    this->started = false;
+    this->failed = false;
+    this->finished = false;
+    std::cout<<"[ActionSequence] 自身动作链清理成功\n";
+
 }
 
 

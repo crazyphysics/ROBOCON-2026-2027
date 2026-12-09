@@ -50,10 +50,17 @@ public:
     virtual void Start() = 0;
     virtual void ResetAction() = 0;
 
+
+    //公共调用
     void StopAction();
+
 
     virtual ActionState Execute() = 0;
 
+private:
+
+    //派生类覆写的钩子
+    virtual void OnStop() {};
 
 
 
@@ -65,7 +72,7 @@ protected:
 
 
     //动作当前的状态
-    ActionState current_state;
+    ActionState current_state = ActionState::IDLE;
 
     //当前动作的技能池
     //存放指针副本 随动作对象析构删除副本

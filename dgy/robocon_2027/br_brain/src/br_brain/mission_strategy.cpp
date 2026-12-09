@@ -9,6 +9,104 @@
 MissionStrategy::MissionStrategy(WorldModel* world_model) : world_model(world_model) {}
 
 
+// ═══ 贪心分层(2026-12-07): 只改打分权重 候选池/Propose/argmax 框架不动 ═══
+// 排序 = 层基分 >> 层内真实分值: 本层点位没有可建动作了 自然轮到下一层(无需额外状态)
+// 层差>=200 远大于层内真实分差(<=160)与全场最远路费(~24) → 优先级是硬的
+namespace
+{
+    constexpr double TIER_EXCLUSIVE = 1000.0;   // 自家专属建造点(两块地+天块 全周期)
+    constexpr double TIER_L1_SHARED = 500.0;    // L1公共建造点(南北两个门口)
+    constexpr double TIER_L2_SHARED = 200.0;    // L2平台建造点
+    constexpr double TIER_MUSTIKA   = 100.0;    // 圣物(取/放) 最低层: 先建塔 不做圣物执念
+
+    // 到点位的曼哈顿距离(米) 与策略其余部分同口径
+    double DistTo(const WorldModel* wm, Area a)
+    {
+        const auto& p = wm->area_pose.at(a);
+        return std::fabs(wm->pose_x - p.first) + std::fabs(wm->pose_y - p.second);
+    }
+
+    // 点位所属贪心层
+    double TierBase(Area a)
+    {
+        switch(a)
+        {
+            case Area::L1_North_ExclusiveBuildingArea:
+            case Area::L1_South_ExclusiveBuildingArea:
+                return TIER_EXCLUSIVE;
+
+            case Area::L1_North_SharedBuildingArea:
+            case Area::L1_South_SharedBuildingArea:
+                return TIER_L1_SHARED;
+
+            case Area::L2_Northeast_SharedBuildingArea:
+            case Area::L2_Northwest_SharedBuildingArea:
+            case Area::L2_Southeast_SharedBuildingArea:
+            case Area::L2_Southwest_SharedBuildingArea:
+                return TIER_L2_SHARED;
+
+            default:
+                return 0.0;     // MustikaArea等 单独按 TIER_MUSTIKA 计
+        }
+    }
+
+    // 侧别偏置(2026-12-07 实测需求): 共享建造点(6,1)/(6,11)落在东西镜像轴上
+    // 两侧世界完全镜像+策略相同 → 必然同门对冲(同格双败死锁 脱困后又选同一个门)
+    // → 西半场偏好北侧点 东半场偏好南侧点 两队各取一门 死锁自解
+    // 幅度远大于路费差(~24) 又小于层差(300) → 只改平局 不改优先级
+    // ⚠ 侧别必须只由静态区域表判定: 曾用 pose_x 与表的中点比较,
+    //   机器人走到中点那一格时判定翻转 → 目标在 (6,1)/(6,11) 间逐回合跳动 原地震荡(实测踩坑)
+    constexpr double SIDE_BIAS = 100.0;
+
+    double SideBias(const WorldModel* wm, Area a)
+    {
+        const auto& pose = wm->area_pose;
+        // 专属建造点在场地哪一侧 就是我在哪一侧(红专属恒西 蓝专属恒东 与自身位姿无关)
+        const bool west = pose.at(Area::L1_North_ExclusiveBuildingArea).first
+                        < pose.at(Area::L1_North_SharedBuildingArea).first;
+
+        double min_y = 1e9, max_y = -1e9;
+        for (const auto& [ar, p] : pose)
+        {
+            min_y = std::min(min_y, p.second);
+            max_y = std::max(max_y, p.second);
+        }
+        const double mid_y = (min_y + max_y) / 2.0;
+        const double half_y = (max_y - mid_y);
+        if (half_y <= 0.0) return 0.0;
+
+        const double y = pose.at(a).second;
+        const double norm = (y - mid_y) / half_y;      // 北=-1 南=+1
+        return (west ? -norm : norm) * SIDE_BIAS;
+    }
+
+    // 取货任务也要带层: 取这块料是为哪一层服务的 就继承那一层的基分
+    // 不这么做会出现"专属区只差天块封顶 却先去取共享区的地块"——取货分只看层内价值 没有层差
+    double BestTierForEarth(const WorldModel* wm, bool has_sky)
+    {
+        double best = 0.0;
+        for (const auto& [area, info] : wm->spot_info)
+        {
+            if (area == Area::MustikaArea) continue;
+            // 与 FetchEarthValue 同一可放口径: [地,地]可放None/OneEarth [地,天]只放OneEarth
+            const bool edible = has_sky ? (info.build_state == BuildState::OneEarth)
+                                        : (info.build_state == BuildState::None ||
+                                           info.build_state == BuildState::OneEarth);
+            if (edible) best = std::max(best, TierBase(area));
+        }
+        return best;
+    }
+
+    double BestTierForSky(const WorldModel* wm)
+    {
+        double best = 0.0;
+        for (const auto& [area, info] : wm->spot_info)
+            if (info.build_state == BuildState::TwoEarth) best = std::max(best, TierBase(area));
+        return best;
+    }
+}
+
+
 
 
 
@@ -342,7 +440,8 @@ void MissionStrategy::ProposeFetch(std::vector<Option>& pool)
     //当前已经达到最大携带数 就return
     uint8_t earth_num = this->HowManyObj(ItemType::Earth);
     uint8_t sky_num = this->HowManyObj(ItemType::Sky);
-    
+    const bool has_sky = (sky_num != 0);
+
     if(earth_num + sky_num >= WorldModel::MAX_CARRYON) return;
     if(sky_num >= 1) return;
     //判断是否还能拿东西 如果能拿就一并拿了
@@ -374,13 +473,12 @@ void MissionStrategy::ProposeFetch(std::vector<Option>& pool)
     //打分拿天块
     if(can_sky)
     {
-        //时间紧张程度
-        double tensity = 180.0 / this->world_model->race_time_left;
-
         o.id = MissionID::FetchSky;
         o.target_area = Area::TransferArea;
-        o.score = this->FetchSkyValue();
-    
+        // 层基分 = 这趟取货服务的最高层(专属1000 > L1公共500 > L2 200)
+        o.score = BestTierForSky(this->world_model) + this->FetchSkyValue()
+                - MissionStrategy::LAMBDA * DistTo(this->world_model, Area::TransferArea);
+
         pool.push_back(o);
 
     }
@@ -388,11 +486,12 @@ void MissionStrategy::ProposeFetch(std::vector<Option>& pool)
     //打分拿地块
     if(can_earth)
     {
-        //Option o;
         o.id = MissionID::FetchEarth;
         o.target_area = Area::TransferArea;
-        o.score = this->FetchEarthValue();
-        
+        // 层基分 = 这趟取货能服务的最好层 保证"整层建完再下一层"
+        o.score = BestTierForEarth(this->world_model, has_sky) + this->FetchEarthValue()
+                - MissionStrategy::LAMBDA * DistTo(this->world_model, Area::TransferArea);
+
         pool.push_back(o);
 
     }
@@ -410,10 +509,11 @@ void MissionStrategy::ProposeFetch(std::vector<Option>& pool)
     //圣物已经放置完毕
     if(this->world_model->spot_info.at(Area::MustikaArea).build_state == BuildState::Done) return;
 
-    //Option o;
+    // 取圣物同属最低层: 之前固定2000 会压过一切建造 与"先建塔"的贪心冲突
     o.id = MissionID::FetchMustika;
     o.target_area = Area::TransferArea;
-    o.score = 2000;
+    o.score = TIER_MUSTIKA + this->ImmediateScore(Area::MustikaArea)
+            - MissionStrategy::LAMBDA * DistTo(this->world_model, Area::TransferArea);
 
     pool.push_back(o);
 
@@ -459,23 +559,20 @@ void MissionStrategy::ProposeBuildEarth(std::vector<Option>& pool)
     };
 
     for(auto& k : spot)
-    {   
+    {
         BuildState state = this->world_model->spot_info.at(k).build_state;
-        Belonging belong = COMDEF::BelongOf(k);
-        double spotx = this->world_model->area_pose.at(k).first;
-        double spoty = this->world_model->area_pose.at(k).second;
 
-        double cost = std::fabs(this->world_model->pose_x - spotx) + std::fabs(this->world_model->pose_y - spoty);
-
-        bool is_shared = (belong == Belonging::Shared);
         //如果塔不需要地块  continue
         if(state != BuildState::None && state != BuildState::OneEarth )  continue;
-        
+
 
         Option o;
         o.id = MissionID::BuildEarth;
         o.target_area = k;
-        o.score = this->ImmediateScore(k) + this->ConditionalScore(k);
+        // 贪心分层: 层基分决定先建哪一类点 层内按真实分值 距离做同分就近(LAMBDA=2/m)
+        o.score = TierBase(k) + this->ImmediateScore(k)
+                + SideBias(this->world_model, k)
+                - MissionStrategy::LAMBDA * DistTo(this->world_model, k);
 
         pool.push_back(o);
 
@@ -519,18 +616,13 @@ void MissionStrategy::ProposeBuildSky(std::vector<Option>& pool)
         //如果不可搭建天块
         if(state != BuildState::TwoEarth)continue;
 
-        double spotx = this->world_model->area_pose.at(k).first;
-        double spoty = this->world_model->area_pose.at(k).second;
-
-        double cost = std::fabs(this->world_model->pose_x - spotx) + std::fabs(this->world_model->pose_y - spoty);
-
-        //时间紧张程度
-        double tensity = 180.0 / this->world_model->race_time_left;
-
         Option o;
         o.id = MissionID::BuildSky;
         o.target_area = k;
-        o.score = this->FutureScore(k) + this->ConditionalScore(k);
+        // 贪心分层 + 层内封顶期望分(专属点无风险折扣 共享点打折) - 路费
+        o.score = TierBase(k) + this->FutureScore(k)
+                + SideBias(this->world_model, k)
+                - MissionStrategy::LAMBDA * DistTo(this->world_model, k);
 
         pool.push_back(o);
 
@@ -564,20 +656,19 @@ void MissionStrategy::ProposeFlipSky(std::vector<Option>& pool)
     {
         BuildState state = this->world_model->spot_info.at(k).build_state;
 
-        //当敌方达成获取圣物条件时 优先翻转对方天块
-        bool interrupt_mustika = this->world_model->E_mustika_condition 
-        && this->world_model->spot_info.at(Area::MustikaArea).build_state != BuildState::Done;
-
-
         //只有是敌方的天块才需要翻转
         if(state != BuildState::EnemySky) continue;
-
-        double tensity = 180.0 / this->world_model->race_time_left;
 
         Option o;
         o.id = MissionID::FlipSky;
         o.target_area = k;
-        o.score = this->FutureScore(k) + this->ConditionalScore(k);
+        // 翻转最低优先级: 不给层基分 只留未来分(抢回归属的价值)
+        // 任何建造/取货选项都带层基分(>=200) → 天然压过翻转
+        // 只有所有建造点都放不下地块(手上也取不了料)时 翻转才成为最高分
+        // 不写ifelse门控 靠分差实现"能建就不翻"
+        o.score = this->FutureScore(k)
+                + SideBias(this->world_model, k)
+                - MissionStrategy::LAMBDA * DistTo(this->world_model, k);
         pool.push_back(o);
 
     }
@@ -598,7 +689,9 @@ void MissionStrategy::ProposeMustika(std::vector<Option>& pool)
     Option o;
     o.id = MissionID::Mustika;
     o.target_area = Area::MustikaArea;
-    o.score = this->ImmediateScore(Area::MustikaArea);
+    // 圣物最低层: 手上带着不占地块槽 先让建造层干活 回头再放
+    o.score = TIER_MUSTIKA + this->ImmediateScore(Area::MustikaArea)
+            - MissionStrategy::LAMBDA * DistTo(this->world_model, Area::MustikaArea);
     
     pool.push_back(o);
 

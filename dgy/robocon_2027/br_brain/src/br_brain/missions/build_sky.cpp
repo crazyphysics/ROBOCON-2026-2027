@@ -27,10 +27,9 @@ void BuildSky::Enter()
 
 
 
-void BuildSky::Stop()
+void BuildSky::OnStop()
 {
-    //其余操作待定
-    std::cout<<"[任务] BuildSky 任务终止 各机构回归默认安全位(待写)\n";
+
 }
 
 

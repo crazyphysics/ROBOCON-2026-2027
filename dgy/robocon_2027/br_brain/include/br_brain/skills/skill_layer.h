@@ -26,6 +26,7 @@ public:
     explicit SkillLayer(WorldModel* world_model);   //explicit禁止隐式转换 禁止隐式拷贝构造
     ~SkillLayer();
 
+    void StopSkills();
 
     //按类型借技能 没有则nullptr  返回指针副本 所有权仍然在技能层
     template<typename T>

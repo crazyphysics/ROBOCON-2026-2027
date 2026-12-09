@@ -43,8 +43,16 @@ public:
     //派发任务时调用 从技能树中组合出技能并且执行
     virtual void Enter() = 0;  
     virtual MissionStatus Execute() = 0;            //任务执行 在每个周期中调用并且返回下一次的状态
-    virtual void Stop() = 0;                        //在任务执行状态做完或者结束的时候调用一次 将机器人姿态调回安全默认状态
+    void Stop();                        //在任务执行状态做完或者结束的时候调用一次 将机器人姿态调回安全默认状态
+    
     virtual void Arb_Interrupt() = 0;               //专门响应仲裁层的打断操作
+
+private:
+
+    virtual void OnStop() {};              //派生类额外的清理钩子
+
+
+
 
 protected:
     WorldModel* world_model;
